@@ -9,3 +9,10 @@ reports/*.json
 .aws/
 data/aws/
 reports/aws_manual/
+
+/data/azure_live/
+/PT1H.json
+/smart-ids-source.zip
+/Paper_Laaouimir.pdf
+/docs/rapport_academique_smart_ids.docx
+/docs/rapport_academique_smart_ids.pdf

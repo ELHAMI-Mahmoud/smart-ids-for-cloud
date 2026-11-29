@@ -3,11 +3,28 @@ import streamlit as st
 from smart_ids.pipeline import detect, generate_flows
 
 st.set_page_config(page_title='Smart IDS · Laboratoire', page_icon='🔎', layout='wide')
+mode = st.sidebar.radio('Source de données', [
+    'Démonstration synthétique', 'Expérience synthétique du papier', 'Import Azure manuel', 'Suivi Azure en direct',
+    'Smart ID · Prototype identité',
+])
+if mode == 'Smart ID · Prototype identité':
+    from smart_ids.identity_dashboard import render_identity
+    render_identity()
+    st.stop()
 st.title('Smart IDS — Laboratoire de flux')
-mode = st.sidebar.radio('Source de données', ['Démonstration synthétique', 'Import AWS manuel'])
-if mode == 'Import AWS manuel':
-    from smart_ids.aws_dashboard import render_aws
-    render_aws()
+if mode == 'Suivi Azure en direct':
+    from smart_ids.azure_live import render_live
+    render_live()
+    st.stop()
+if mode == 'Import Azure manuel':
+    from smart_ids.azure_dashboard import render_azure
+    render_azure()
+    st.stop()
+if mode == 'Expérience synthétique du papier':
+    from smart_ids.research_dashboard import render_research
+    st.header('Smart IDS · Expérience synthétique du papier')
+    st.caption('Modèles entraînés localement sur données synthétiques. Le test affiché est exploratoire.')
+    render_research()
     st.stop()
 st.warning('DÉMONSTRATION · Données entièrement synthétiques · Aucun cloud connecté')
 st.caption('Observer une heure de trafic fictif et expliquer chaque alerte sur une fenêtre de 5 minutes UTC.')

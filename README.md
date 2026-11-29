@@ -12,27 +12,37 @@ L’adaptateur et le mode Streamlit CIC restent à implémenter après cette vé
 conformément à l’ordre demandé. Aucun résultat CIC n’est annoncé. La baseline et
 le jeu final synthétiques sont conservés.
 
-## Import manuel AWS
+## Expérience du papier et import Azure
 
-Le mode **Import AWS manuel** de Streamlit lit les VPC Flow Logs exportés en
-texte ou gzip. Définir explicitement les CIDR du laboratoire et une seule ENI.
-Les diagnostics distinguent doublons, lignes invalides et exclusions ; aucune
-étiquette ou valeur manquante n’est inventée. L’import reste séparé des
-expériences synthétiques et ne charge pas le jeu final réservé.
+`Paper_Laaouimir.pdf` décrit trois blocs complémentaires. Le mode **Expérience
+synthétique du papier** implémente leur adaptation locale à des fenêtres par hôte
+de cinq minutes.
 
-Le [guide AWS](docs/aws_manual_import.md) décrit le schéma, les conventions de
-direction, les limites temporelles, les permissions, les coûts et la collecte
-manuelle vers S3. Aucune ressource AWS n’est créée par le prototype.
+| Bloc | Implémentation locale |
+| --- | --- |
+| Détection supervisée | Stacking chronologique d’un arbre, Random Forest, Extra Trees et Gradient Boosting scikit-learn (utilisé aussi comme méta-modèle à la place de XGBoost). |
+| Détection temporelle | CNN 1D à huit filtres entraînables sur dix intervalles de 30 secondes, avec le nombre et le volume des lignes sortantes par intervalle. |
+| Détection d’anomalies | Autoencodeur dense 8–2–8 entraîné sur les seules fenêtres normales. Le score est l’erreur quadratique de reconstruction en espace standardisé. |
+
+Le corpus synthétique dédié utilise des périodes disjointes. Les deux blocs supervisés
+apprennent sur des fenêtres normales et deux familles suspectes synthétiques
+(`scan`, `exfiltration`). Les exemples `subtle` sont réservés au test exploratoire.
+Les seuils maximisent le F1 de validation, puis départagent par FPR minimal et seuil
+maximal. Les IP, étiquettes, périodes et identifiants sont exclus des entrées numériques.
+La fusion signale une fenêtre dès qu’un bloc sélectionné l’alerte.
+Les jeux publics, SMOTE et la sélection de 27 variables du papier ne sont pas reproduits.
+Les résultats synthétiques ne permettent pas de reproduire ses chiffres de référence.
 
 ```bash
-python -m smart_ids.aws_flow_logs data/aws/mon-export.log.gz \
-  --lab-cidr 10.0.1.25/32 --interface-id eni-0123456789abcdef0
+.venv/bin/python -m smart_ids.research
+.venv/bin/streamlit run app.py
 ```
 
-Adapter le chemin et le périmètre aux ressources réelles. Par défaut, les
-enregistrements traversant plusieurs fenêtres sont exclus plutôt que répartis
-artificiellement. Les règles restent exploratoires ; aucune performance réelle
-n’a encore été mesurée. Isolation Forest reste limité à l’expérience synthétique.
+La commande exporte les fenêtres et les métriques synthétiques sous `reports/`.
+Le mode **Import Azure manuel** affiche les diagnostics, les indicateurs et les
+alertes de référence. Une option permet d’appliquer les blocs synthétiques aux
+fenêtres Azure pour examiner leurs scores. Voir le [guide Azure](docs/azure_manual_import.md).
+L’ancien adaptateur AWS reste disponible en ligne de commande.
 
 ## Audit de la baseline et statut des ensembles
 
@@ -53,7 +63,7 @@ seulement le seuil du modèle. Les seuils exploratoires du rapport ne sont pas a
 
 Prototype étudiant Python, pandas, scikit-learn et Streamlit. **Les expériences
 d’apprentissage et leurs performances sont exclusivement synthétiques.** L’import
-manuel AWS affiche séparément les journaux fournis par l’utilisateur, sans mesure
+manuel Azure affiche séparément les journaux fournis par l’utilisateur, sans mesure
 de performance réelle. Aucun compte AWS/Azure n’est connecté au prototype.
 
 ## Installation et commandes
@@ -192,12 +202,29 @@ graine et les familles partagées limitent fortement toute généralisation.
 
 `smart_ids/pipeline.py` conserve le prototype et les règles. `smart_ids/anomaly.py`
 contient le générateur enrichi, l’agrégation, les contrôles de séparation,
-l’apprentissage et l’évaluation. `app.py` expose les deux expériences.
+l’apprentissage et l’évaluation. `app.py` expose les expériences et l’import Azure.
 
 Les tests vérifient les anciens comportements, l’agrégation par sens, les calculs
 de métriques, la combinaison OU, la reproductibilité, les fuites temporelles et
 de scénarios, l’exclusion des étiquettes et l’absence d’influence du test sur le
 seuil. Les tests Streamlit vérifient l’exécution et les contrôles de l’interface.
 
-L’import manuel AWS est disponible ; l’automatisation AWS et l’intégration Azure
-restent à faire. Ne pas versionner de secrets ni de journaux réels sensibles.
+Les imports cloud sont manuels. Ne pas versionner de secrets ni de journaux réels sensibles.
+
+## Prototype Smart ID Cloud
+
+Dans Streamlit, ouvrir **Smart ID · Prototype identité** et choisir un persona
+de démonstration. Les identités et opérations sont synthétiques, avec un état
+par session. Le [dossier de préparation à la production](docs/smart_id_production.md)
+liste les informations, habilitations et validations nécessaires.
+
+## Suivi Azure en direct
+
+La vue **Suivi Azure en direct** actualise les indicateurs et les alertes toutes
+les 15 secondes à partir des exports dans `data/azure_live/`. Le
+[guide de connexion Azure](docs/azure_live.md) décrit
+le dépôt manuel et le collecteur séparé.
+
+## Console SOC React pour Azure
+
+La vue d’ensemble, les alertes, les ressources et les exports présentent le lot Azure actif. La source initiale est le dossier local du laboratoire. Un import dans Journaux Azure remplace cette source pour l’onglet. Le triage pédagogique sur données synthétiques est accessible séparément sous `/demo/`. Les instructions de lancement, le branchement API et les captures figurent dans le [README du front-end](frontend/README.md).

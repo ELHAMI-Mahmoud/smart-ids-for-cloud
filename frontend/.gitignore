@@ -1,0 +1,4 @@
+node_modules/
+dist/
+/docs/overview-desktop.png
+/docs/overview-mobile.png

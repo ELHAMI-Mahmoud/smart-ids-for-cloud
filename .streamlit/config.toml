@@ -10,3 +10,9 @@ backgroundColor = "#F5F8FC"
 secondaryBackgroundColor = "#E5EDF5"
 textColor = "#172D43"
 font = "sans serif"
+
+[theme.dark]
+primaryColor = "#A8CAFF"
+backgroundColor = "#101A2B"
+secondaryBackgroundColor = "#15243A"
+textColor = "#ECF3FF"

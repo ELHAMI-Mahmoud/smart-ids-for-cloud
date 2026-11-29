@@ -13,7 +13,7 @@ BASE_FEATURES = ['flow_count', 'ports_out', 'destinations_out',
                  'max_ports_per_destination', 'bytes_out']
 
 
-def generate_dataset(seed=SEED):
+def generate_dataset(seed=SEED, *, supervised_train=False):
     """Chaque instance occupe une seule fenêtre ; aucune instance n'est recopiée."""
     rows = []
     for split_index, (split, day, count) in enumerate([
@@ -21,9 +21,11 @@ def generate_dataset(seed=SEED):
             ('test', '2026-01-05', 160)]):
         rng = np.random.default_rng(seed + split_index)
         for i in range(count):
-            suspicious = split != 'train' and i % 4 == 0
+            suspicious = (split != 'train' or supervised_train) and i % 4 == 0
             kind = (['scan', 'fanout', 'exfiltration', 'subtle'][i // 4 % 4]
                     if suspicious else ['web', 'backup', 'interactive', 'download'][i % 4])
+            if split == 'train' and suspicious:
+                kind = ['scan', 'exfiltration'][i // 4 % 2]
             # Variantes propres à chaque période, paramètres et tirages indépendants.
             variant = f'{split}:{kind}'
             window = pd.Timestamp(day, tz='UTC') + pd.Timedelta(minutes=5 * i)
@@ -101,13 +103,13 @@ def evaluation_windows(flows):
     return features.merge(meta, on=['window', 'host'], validate='one_to_one')
 
 
-def split_windows(windows):
+def split_windows(windows, *, normal_only=True):
     parts = {name: windows[windows.split.eq(name)].copy()
              for name in ['train', 'validation', 'test']}
     for name, part in parts.items():
         if part.empty:
             raise ValueError(f'Ensemble vide : {name}')
-    if parts['train'].label.any():
+    if normal_only and parts['train'].label.any():
         raise ValueError('Entraînement réservé au trafic normal.')
     for a, b in [('train', 'validation'), ('validation', 'test'), ('train', 'test')]:
         if parts[a].window.max() + pd.Timedelta(minutes=5) > parts[b].window.min():

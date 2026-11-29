@@ -41,13 +41,12 @@ def preserve_baseline():
 
 
 def reserve_final():
-    """Réservation uniquement : aucune agrégation, aucun score, aucune métrique."""
+    """Créer la réserve si nécessaire ; garder le fichier existant fermé."""
     manifest_path = ROOT / 'data/final_reserved_manifest.json'
     path = ROOT / 'data/synthetic_final_reserved.csv'
     if manifest_path.exists():
-        manifest = json.loads(manifest_path.read_text())
-        if hashlib.sha256(path.read_bytes()).hexdigest() != manifest['sha256']:
-            raise ValueError('Ensemble final altéré.')
+        if not path.is_file():
+            raise ValueError('Ensemble final absent alors que son manifeste existe.')
         return
     if path.exists():
         raise ValueError('Final existant sans manifeste : ne pas écraser.')
