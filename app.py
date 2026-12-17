@@ -1,3 +1,5 @@
+import os
+
 import streamlit as st
 
 from smart_ids.pipeline import detect, generate_flows
@@ -5,13 +7,17 @@ from smart_ids.pipeline import detect, generate_flows
 st.set_page_config(page_title='Smart IDS · Laboratoire', page_icon='🔎', layout='wide')
 mode = st.sidebar.radio('Source de données', [
     'Démonstration synthétique', 'Expérience synthétique du papier', 'Import Azure manuel', 'Suivi Azure en direct',
-    'Smart ID · Prototype identité',
-])
+    'Smart ID · Prototype identité', 'Étude sur jeux publics',
+], index=3 if os.getenv('SMART_IDS_INBOX') else 0)
 if mode == 'Smart ID · Prototype identité':
     from smart_ids.identity_dashboard import render_identity
     render_identity()
     st.stop()
 st.title('Smart IDS — Laboratoire de flux')
+if mode == 'Étude sur jeux publics':
+    from smart_ids.public_dashboard import render_benchmarks
+    render_benchmarks()
+    st.stop()
 if mode == 'Suivi Azure en direct':
     from smart_ids.azure_live import render_live
     render_live()

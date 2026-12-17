@@ -1,0 +1,10 @@
+[Unit]
+Description=Smart IDS - actualisation chaque minute
+
+[Timer]
+OnBootSec=30
+OnUnitActiveSec=60
+AccuracySec=3
+
+[Install]
+WantedBy=timers.target

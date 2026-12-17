@@ -11,6 +11,7 @@ def render_azure():
     st.header('Azure Network Watcher · Import manuel')
     st.caption('Exports JSON VNet Flow Logs v4/v5. Indiquez les CIDR du laboratoire et la MAC '
                'd’une interface de charge de travail. Les fichiers sont traités localement.')
+    st.caption("Pour analyser la VM source vers la cible, saisir uniquement l’adresse de la source en /32.")
     cidrs = st.text_area('CIDR du laboratoire (un par ligne)', placeholder='10.0.0.6/32')
     mac = st.text_input('Adresse MAC de l’interface', placeholder='02:00:00:00:00:06')
     files = st.file_uploader('Exports Azure (.json)', type=['json'], accept_multiple_files=True)
@@ -36,7 +37,10 @@ def render_azure():
     st.caption('Les compteurs sont rattachés à l’heure de mise à jour. Les indicateurs comptent '
                'les lignes retenues et les octets dans le sens source → destination.')
     st.subheader('Indicateurs par hôte et fenêtre de cinq minutes UTC')
-    st.dataframe(aggregate(result.flows), hide_index=True)
+    windows = aggregate(result.flows)
+    st.dataframe(windows, hide_index=True)
+    from smart_ids.azure_live import show_profile
+    show_profile(windows, cidrs.split(), mac)
     st.subheader('Alertes par règles')
     alerts = detect(result.flows)
     if alerts.empty:

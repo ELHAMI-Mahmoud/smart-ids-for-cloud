@@ -1,4 +1,5 @@
 .venv/
+.venv-research/
 __pycache__/
 *.pyc
 data/*.csv
@@ -11,6 +12,18 @@ data/aws/
 reports/aws_manual/
 
 /data/azure_live/
+/models/
+/data/public/
+/var/
+/reports/private/
+/reports/benchmarks/
+*.pem
+*.key
+*.joblib
+*.sqlite3
+*.env
+*.mp4
+!/docs/demo-azure.mp4
 /PT1H.json
 /smart-ids-source.zip
 /Paper_Laaouimir.pdf

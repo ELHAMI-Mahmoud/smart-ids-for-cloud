@@ -1,5 +1,6 @@
 """Collecte Azure explicite, à exécuter séparément de Streamlit."""
 import argparse
+import os
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -55,7 +56,11 @@ def collect_once(account, prefix, mac, inbox, now):
 def main():
     parser = argparse.ArgumentParser(description='Copier les exports Azure horaires vers le tableau local.')
     parser.add_argument('--account', required=True, help='Nom du compte de stockage Azure.')
-    parser.add_argument('--prefix', required=True, help='Chemin du blob avant /y=, avec la casse Azure.')
+    parser.add_argument('--prefix', help='Chemin du blob avant /y=, avec la casse Azure.')
+    parser.add_argument('--auth', choices=['existing', 'identity'], default='existing')
+    parser.add_argument('--flow-log', help='Nom du journal Network Watcher pour le mode identity.')
+    parser.add_argument('--hours', type=int, default=2, help='Heures UTC à relire avec identity (1 à 168).')
+    parser.add_argument('--inbox', type=Path, default=ROOT / 'data' / 'azure_live')
     parser.add_argument('--mac', required=True, help='Valeur MAC exacte du chemin Azure, casse comprise.')
     parser.add_argument('--watch', action='store_true',
                         help='Relire le stockage toutes les 60 secondes ; arrêt avec Ctrl+C.')
@@ -64,18 +69,42 @@ def main():
         normalize_mac(args.mac)
     except ValueError as exc:
         parser.error(str(exc))
-    if not args.prefix.startswith('flowLogResourceID=/') or '/y=' in args.prefix:
+    if args.prefix and (not args.prefix.startswith('flowLogResourceID=/') or '/y=' in args.prefix):
         parser.error('Le préfixe doit commencer par flowLogResourceID=/ et s’arrêter avant /y=.')
     # Le chemin Blob est sensible à la casse et la MAC Azure est sans séparateurs.
     mac = args.mac.replace(':', '').replace('-', '')
-    inbox = ROOT / 'data' / 'azure_live'
+    inbox = args.inbox
+    if __name__ == '__main__':
+        os.umask(0o077)
     inbox.mkdir(parents=True, exist_ok=True)
-    if shutil.which('az') is None:
+    if args.auth == 'identity':
+        if not args.flow_log or not 1 <= args.hours <= 168:
+            parser.error('Indiquer --flow-log et une période de 1 à 168 heures.')
+        try:
+            from smart_ids.azure_identity import container_for, sync
+            from azure.core.exceptions import AzureError
+            client = container_for(args.account, CONTAINER)
+        except ImportError:
+            parser.error('Installer requirements-azure.txt pour utiliser le SDK Azure.')
+        except ValueError as exc:
+            parser.error(str(exc))
+    elif not args.prefix:
+        parser.error('--prefix requis avec une session CLI existante.')
+    elif shutil.which('az') is None:
         parser.error('Azure CLI est nécessaire sur la machine du collecteur. Installez-la puis lancez az login.')
     try:
         while True:
             started = time.monotonic()
-            status = collect_once(args.account, args.prefix, mac, inbox, datetime.now(timezone.utc))
+            now = datetime.now(timezone.utc)
+            if args.auth == 'identity':
+                try:
+                    status = sync(client, args.flow_log, mac, inbox, now, args.hours, args.prefix)
+                except (AzureError, OSError, ValueError) as exc:
+                    reason = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
+                    print(f'Collecte non actualisée ({reason}). Vérifier identité, rôle et réseau.', flush=True)
+                    status = 1
+            else:
+                status = collect_once(args.account, args.prefix, mac, inbox, now)
             if not args.watch:
                 return status
             time.sleep(max(0, 60 - (time.monotonic() - started)))

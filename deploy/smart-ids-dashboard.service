@@ -1,0 +1,23 @@
+[Unit]
+Description=Smart IDS - tableau local Streamlit
+After=network-online.target
+
+[Service]
+User=smartids
+Group=smartids
+WorkingDirectory=/opt/smart-ids/current
+EnvironmentFile=/etc/smart-ids.conf
+Environment=HOME=/var/lib/smart-ids OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+ExecStart=/opt/smart-ids/venv/bin/python -m streamlit run app.py --server.headless true --server.address 127.0.0.1 --server.port 8501 --server.fileWatcherType none --browser.gatherUsageStats false
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/smart-ids
+ReadOnlyPaths=/var/lib/smart-ids/inbox
+
+[Install]
+WantedBy=multi-user.target

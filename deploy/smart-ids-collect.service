@@ -1,0 +1,21 @@
+[Unit]
+Description=Smart IDS - relève et détection Azure
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=smartids
+Group=smartids
+WorkingDirectory=/opt/smart-ids/current
+EnvironmentFile=/etc/smart-ids.conf
+Environment=HOME=/var/lib/smart-ids OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+ExecStart=/opt/smart-ids/venv/bin/python -m smart_ids.azure_collect --auth identity --account ${SMART_IDS_ACCOUNT} --flow-log ${SMART_IDS_LOG} --mac ${SMART_IDS_MAC} --hours 2 --inbox ${SMART_IDS_INBOX}
+ExecStart=/opt/smart-ids/venv/bin/python -m smart_ids.azure_monitor --input ${SMART_IDS_INBOX} --mac ${SMART_IDS_MAC} --cidr ${SMART_IDS_CIDR} --profile ${SMART_IDS_PROFILE} --output /var/lib/smart-ids/latest.json
+TimeoutStartSec=150
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/smart-ids

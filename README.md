@@ -1,16 +1,17 @@
-# Smart IDS — laboratoire local
+# Smart IDS sur Azure
 
-## Expérience publique CIC-IDS2017 — vérification préalable
+**[Guide de prise en main avec les deux VM et les schémas](docs/guide_azure.md)** · [Vidéo de relecture de 42 s](docs/demo-azure.mp4) · [Étude IA et limites](docs/etude_publique.md)
 
-Le [dossier de vérification CIC](docs/cic_ids2017_preflight.md) documente la source
-officielle, les conditions de citation, les champs requis, le mappage conditionnel
-des biflux et le protocole entraînement/validation/test proposé.
+Le moteur analyse des VNet Flow Logs Azure. Il peut fonctionner sur un export local ou
+sur la VM source avec une identité managée en lecture seule. Deux règles examinent
+les ports et le volume sortant. Une Isolation Forest facultative s’ajoute après
+calibration sur du trafic normal vérifié. Les journaux bruts restent privés.
 
-Le portail officiel affiche actuellement une erreur et aucun CSV officiel n’est
-présent localement : **les colonnes de l’archive n’ont pas encore été vérifiées**.
-L’adaptateur et le mode Streamlit CIC restent à implémenter après cette vérification,
-conformément à l’ordre demandé. Aucun résultat CIC n’est annoncé. La baseline et
-le jeu final synthétiques sont conservés.
+Dans Streamlit, **Étude sur jeux publics** affiche les résultats obtenus sur
+CICIDS2017, NSL-KDD et KDD Cup 99. Le module séparé `smart_ids.public_research`
+entraîne XGBoost, le CNN Keras et les autoencodeurs suivis d’une forêt.
+Il compare le OU à une fusion apprise sur les mêmes observations CIC.
+Ces résultats ne mesurent pas la précision du déploiement Azure.
 
 ## Expérience du papier et import Azure
 
@@ -30,7 +31,7 @@ apprennent sur des fenêtres normales et deux familles suspectes synthétiques
 Les seuils maximisent le F1 de validation, puis départagent par FPR minimal et seuil
 maximal. Les IP, étiquettes, périodes et identifiants sont exclus des entrées numériques.
 La fusion signale une fenêtre dès qu’un bloc sélectionné l’alerte.
-Les jeux publics, SMOTE et la sélection de 27 variables du papier ne sont pas reproduits.
+Les expériences publiques, SMOTE et la sélection de 27 variables sont dans le module séparé.
 Les résultats synthétiques ne permettent pas de reproduire ses chiffres de référence.
 
 ```bash
@@ -61,17 +62,15 @@ de rappel, contre 70 % à son seuil initial (FPR 29,17 %). Les règles actuelles
 ont 33,33 % de FPR, donc la combinaison OU ne peut pas atteindre 5 % en changeant
 seulement le seuil du modèle. Les seuils exploratoires du rapport ne sont pas appliqués.
 
-Prototype étudiant Python, pandas, scikit-learn et Streamlit. **Les expériences
-d’apprentissage et leurs performances sont exclusivement synthétiques.** L’import
-manuel Azure affiche séparément les journaux fournis par l’utilisateur, sans mesure
-de performance réelle. Aucun compte AWS/Azure n’est connecté au prototype.
+L’audit ci-dessus porte sur le générateur synthétique uniquement. Les journaux
+Azure permettent d’observer des alertes. Leur exactitude exige des événements annotés.
 
 ## Installation et commandes
 
 Environnement vérifié : Kali Linux, Python 3.13. Les dépendances restent dans le venv.
 
 ```bash
-cd /home/mahmoud/projets/smart-ids
+cd smart-ids-for-cloud
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.lock.txt
@@ -209,7 +208,7 @@ de métriques, la combinaison OU, la reproductibilité, les fuites temporelles e
 de scénarios, l’exclusion des étiquettes et l’absence d’influence du test sur le
 seuil. Les tests Streamlit vérifient l’exécution et les contrôles de l’interface.
 
-Les imports cloud sont manuels. Ne pas versionner de secrets ni de journaux réels sensibles.
+La collecte automatique Azure exige une installation explicite. Ne jamais versionner de secrets ni de journaux réels sensibles.
 
 ## Prototype Smart ID Cloud
 

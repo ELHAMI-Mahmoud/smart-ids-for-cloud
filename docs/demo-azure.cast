@@ -1,0 +1,10 @@
+{"version": 2, "width": 88, "height": 13, "title": "Smart IDS | Relecture locale Azure"}
+[0.0, "o", "Journal Azure    103 entrées examinées\r\n"]
+[0.0, "o", "Exclusion         28   Début sans mesure exploitable\r\n"]
+[0.0, "o", "Exclusion         47   Flux refusé\r\n"]
+[0.0, "o", "Mesures          28 retenues   |   0 invalides\r\n"]
+[0.016, "o", "Fenêtres UTC     1 de 5 min   |   début 2026-11-22 15:30\r\n"]
+[0.016, "o", "Règles           2 alerte(s)\r\n"]
+[0.016, "o", "Scan de ports    20 ports distincts   |   seuil 20\r\n"]
+[0.016, "o", "Volume sortant   84 117 585 octets   |   seuil 50 000 000\r\n"]
+[0.016, "o", "Isolation Forest profil absent\r\n"]

@@ -1,0 +1,58 @@
+{
+  "train": 116467,
+  "normal_train": 70265,
+  "dimensions": 117,
+  "model": "Deux autoencodeurs et forêt aléatoire",
+  "test": {
+    "n": 29117,
+    "labels": [
+      "Normal",
+      "Attaque"
+    ],
+    "accuracy": 0.9973211525912697,
+    "macro_f1": 0.9972000698516077,
+    "matrix": [
+      [
+        17547,
+        20
+      ],
+      [
+        58,
+        11492
+      ]
+    ],
+    "classes": {
+      "Normal": {
+        "precision": 0.9967054813973303,
+        "recall": 0.998861501679285,
+        "f1-score": 0.9977823268509042,
+        "support": 17567.0
+      },
+      "Attaque": {
+        "precision": 0.998262682418346,
+        "recall": 0.994978354978355,
+        "f1-score": 0.9966178128523112,
+        "support": 11550.0
+      },
+      "accuracy": 0.9973211525912697,
+      "macro avg": {
+        "precision": 0.9974840819078381,
+        "recall": 0.9969199283288199,
+        "f1-score": 0.9972000698516077,
+        "support": 29117.0
+      },
+      "weighted avg": {
+        "precision": 0.9973231848624103,
+        "recall": 0.9973211525912697,
+        "f1-score": 0.9973203926995923,
+        "support": 29117.0
+      }
+    }
+  },
+  "dataset": "kdd",
+  "sha256": {
+    "kdd99.gz": "8045aca0d84e70e622d1148d7df782496f6333bf6eb979a1b0837c42a9fd9561"
+  },
+  "epochs": 5,
+  "seed": 42
+}

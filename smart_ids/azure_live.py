@@ -1,5 +1,7 @@
 """Vue quasi temps réel des exports Azure déposés sur disque."""
 from datetime import datetime, timezone
+import os
+from pathlib import Path
 
 import streamlit as st
 
@@ -7,7 +9,7 @@ from smart_ids.anomaly import aggregate
 from smart_ids.azure_flow_logs import MAX_BYTES, import_files
 from smart_ids.pipeline import ROOT, detect
 
-INBOX = ROOT / 'data' / 'azure_live'
+INBOX = Path(os.environ.get("SMART_IDS_INBOX", ROOT / "data" / "azure_live"))
 FILE_LIMIT = 6
 REFRESH_SECONDS = 15
 
@@ -74,6 +76,7 @@ def refresh_live(cidrs, mac):
     if age_minutes < -1:
         st.warning('L’horodatage Azure dépasse l’heure locale. Vérifiez les horloges.')
     windows = aggregate(flows)
+    show_profile(windows, cidrs, mac)
     timeline = windows.groupby('window')['bytes_out'].sum() / 1_000_000
     st.line_chart(timeline, x_label='Fenêtre UTC', y_label='Mo sortants par fenêtre de 5 min')
     alerts = detect(flows).sort_values('window', ascending=False)
@@ -86,13 +89,39 @@ def refresh_live(cidrs, mac):
         st.dataframe(windows, hide_index=True)
 
 
+def show_profile(windows, cidrs, mac):
+    from smart_ids.azure_baseline import PROFILE, load_profile, score_windows
+    path = Path(os.environ.get("SMART_IDS_PROFILE", PROFILE))
+    if not path.exists():
+        st.caption("Profil IA Azure absent. Les règles restent actives. "
+                   "Calibrez le profil sur une période normale vérifiée.")
+        return
+    try:
+        profile = load_profile(path)
+        scored = score_windows(windows, profile, cidrs, mac)
+    except (OSError, KeyError, ValueError, TypeError) as exc:
+        st.warning(f"Profil IA inutilisable ({exc}). Les règles restent actives.")
+        return
+    st.subheader("Isolation Forest · profil Azure")
+    st.caption("Analyse après calibration uniquement. Un score élevé indique un écart au "
+               "trafic habituel. Les écarts à la médiane décrivent la fenêtre, sans prouver une attaque.")
+    if scored.empty:
+        st.info("En attente de fenêtres postérieures à la calibration.")
+    else:
+        st.dataframe(scored.sort_values('window', ascending=False), hide_index=True)
+
+
 def render_live():
     st.header('Azure Network Watcher · Suivi en direct')
     st.caption('Dossier local actualisé toutes les 15 s pendant que cette vue est ouverte. '
                'Les fenêtres de cinq minutes peuvent évoluer quand de nouveaux événements arrivent.')
     with st.form('azure_live_scope_form'):
-        scope = st.text_area('CIDR du laboratoire (un par ligne)', placeholder='10.0.0.6/32')
-        mac = st.text_input('Adresse MAC de l’interface', placeholder='02:00:00:00:00:06')
+        st.caption("Pour voir les échanges entre deux VM, indiquer uniquement l’IP /32 de la VM observée. "
+                   "Si les deux IP sont internes, leurs échanges sont exclus par le parseur.")
+        scope = st.text_area('CIDR du laboratoire (un par ligne)', value=os.getenv('SMART_IDS_CIDR', ''),
+                             placeholder='10.0.0.6/32')
+        mac = st.text_input('Adresse MAC de l’interface', value=os.getenv('SMART_IDS_MAC', ''),
+                            placeholder='02:00:00:00:00:06')
         if st.form_submit_button('Suivre ce périmètre', type='primary'):
             try:
                 import_files([], scope.split(), mac)

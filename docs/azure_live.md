@@ -1,5 +1,9 @@
 # Suivre les journaux Azure dans Smart IDS
 
+Pour installer le service autonome avec l’identité managée de la VM et un
+profil local, suivre le [guide Azure](guide_azure.md). Cette page décrit
+l’autre mode disponible avec une session Azure CLI déjà ouverte.
+
 ```text
 VNet Flow Logs → conteneur Blob Azure → collecteur Azure CLI → dossier local → console React ou Streamlit
 ```
