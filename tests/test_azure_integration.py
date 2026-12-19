@@ -92,6 +92,21 @@ class AzureIntegrationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 sync(client, "unknown", MAC, folder, now, 2)
 
+    def test_compact_network_watcher_blob_path(self):
+        now = datetime(2026, 1, 1, 5, tzinfo=timezone.utc)
+        name = ("flowLogResourceID=/00000000-0000-0000-0000-000000000001_RG-LAB/"
+                "NETWORKWATCHER_SWEDENCENTRAL_FL_LAB/y=2026/m=01/d=01/h=05/"
+                "m=00/macAddress=020000000006/PT1H.json")
+        client = Mock()
+        client.list_blobs.return_value = [SimpleNamespace(name=name, etag="v1", size=len(sample()))]
+        client.download_blob.return_value.readall.return_value = sample()
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            with self.assertRaises(ValueError):
+                sync(client, "lab", MAC, folder, now, 2)
+            self.assertEqual(sync(client, "fl_lab", MAC, folder, now, 2), 0)
+            self.assertEqual(next(folder.glob("*.json")).read_bytes(), sample())
+
     def test_monitor_no_identifiers_on_stdout_and_no_double_count(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "sample.json"

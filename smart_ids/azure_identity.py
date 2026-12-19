@@ -8,7 +8,8 @@ from smart_ids.azure_baseline import publish
 from smart_ids.azure_flow_logs import MAX_BYTES, normalize_mac
 
 PATH = re.compile(
-    r"flowLogResourceID=/.+/flowlogs/([^/]+)/y=(\d{4})/m=(\d{2})/d=(\d{2})/h=(\d{2})/"
+    r"flowLogResourceID=/(?:.+/flowlogs/|[0-9a-f-]{36}_[^/]+/NetworkWatcher_[a-z0-9]+_)"
+    r"([^/]+)/y=(\d{4})/m=(\d{2})/d=(\d{2})/h=(\d{2})/"
     r"m=00/macAddress=([0-9a-f]{12})/PT1H\.json", re.IGNORECASE)
 
 
