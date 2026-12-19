@@ -47,7 +47,7 @@ def sync(client, log_name, mac, inbox: Path, now, hours, prefix=None):
             continue
         if blob.size > MAX_BYTES:
             raise ValueError("Export supérieur à 20 Mio.")
-        payload = client.download_blob(blob.name, length=MAX_BYTES + 1).readall()
+        payload = client.download_blob(blob.name, offset=0, length=MAX_BYTES + 1).readall()
         if len(payload) > MAX_BYTES:
             raise ValueError("Export supérieur à 20 Mio.")
         obj = json.loads(payload)

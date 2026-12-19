@@ -105,6 +105,7 @@ class AzureIntegrationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 sync(client, "lab", MAC, folder, now, 2)
             self.assertEqual(sync(client, "fl_lab", MAC, folder, now, 2), 0)
+            self.assertEqual(client.download_blob.call_args.kwargs["offset"], 0)
             self.assertEqual(next(folder.glob("*.json")).read_bytes(), sample())
 
     def test_monitor_no_identifiers_on_stdout_and_no_double_count(self):
